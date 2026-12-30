@@ -4,237 +4,366 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090f1e">
 <title>Alex AI Slot Intelligence</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#0b1020;color:white;font-family:Arial,sans-serif}
-header{background:#172440;padding:22px}
-h1{color:#5de6bd;font-size:23px}
-main{padding:14px;max-width:700px;margin:auto}
-.card{background:#172440;border:1px solid #344665;border-radius:14px;padding:16px;margin:12px 0}
-h2{color:#5de6bd;font-size:18px}
-input,button,select{width:100%;padding:13px;margin:6px 0;border-radius:8px;border:1px solid #465878;background:#0b152a;color:white}
-button{background:#087f70;font-weight:bold;border:0}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.stat{background:#253654;padding:13px;border-radius:9px}
-.stat strong{display:block;font-size:21px;margin-top:7px}
-small,.muted{color:#aebbd0;font-size:12px;line-height:1.5}
+body{margin:0;background:#090f1e;color:#f4f7ff;font-family:Arial,sans-serif}
+header{padding:18px;background:#131f35;border-bottom:1px solid #293c5a}
+h1{margin:0;color:#55e4bd;font-size:22px}
+header p{font-size:12px;color:#a9b8d0}
+main{max-width:850px;margin:auto;padding:12px}
+.card{background:#14223a;border:1px solid #293c5a;border-radius:14px;padding:15px;margin-bottom:13px}
+h2{font-size:16px;color:#55e4bd;margin:0 0 12px}
+input,button,select{width:100%;padding:13px;margin:5px 0;border-radius:9px;border:1px solid #3b506f;background:#0b162a;color:white;font-size:14px}
+button{background:#087f70;border:0;font-weight:bold}
+button.secondary{background:#344967}
+button.danger{background:#963c4e}
+button:disabled{opacity:.5}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.stat{padding:12px;background:#223451;border-radius:10px}
+.stat small{color:#b3c1d5;font-size:11px}
+.stat strong{display:block;font-size:20px;margin-top:6px;overflow-wrap:anywhere}
+.muted{font-size:12px;color:#aabbd1;line-height:1.6}
 .row{display:flex;gap:8px}
 .row>*{flex:1;min-width:0}
-.danger{background:#a13b4d}
+#gameFrame{width:100%;height:460px;background:#05080e;border:1px solid #42536d;border-radius:10px}
+#gameFrame.hidden{display:none}
+#gameStatus{color:#f4d17b;font-size:12px}
+#history{max-height:250px;overflow:auto}
+.historyItem{padding:9px 0;border-bottom:1px solid #344765;font-size:12px}
+.green{color:#55e4bd}
+.red{color:#ff8394}
+footer{text-align:center;color:#778aa6;font-size:11px;padding:20px}
 </style>
 </head>
 <body>
 <header>
 <h1>⚡ Alex AI Slot Intelligence</h1>
-<p>Slot statistics • Bankroll • Risk analysis</p>
+<p>Your independent game browser and statistics assistant</p>
 </header>
+
 <main>
 
-<div class="card">
-<h2>Dashboard</h2>
-<div class="grid">
-<div class="stat"><small>Total spins</small><strong id="count">0</strong></div>
-<div class="stat"><small>Observed RTP</small><strong id="rtp">0%</strong></div>
-<div class="stat"><small>Total bets</small><strong id="bets">฿0</strong></div>
-<div class="stat"><small>Net result</small><strong id="net">฿0</strong></div>
-</div>
-</div>
-
-<div class="card">
-<h2>Bankroll Manager</h2>
-<label>Starting bankroll (฿)</label>
-<input id="start" type="number" min="0" placeholder="500">
-<label>Current bankroll (฿)</label>
-<input id="balance" type="number" min="0" placeholder="500">
-<label>Stop-loss limit (฿)</label>
-<input id="loss" type="number" min="0" placeholder="100">
-<label>Profit target (฿)</label>
-<input id="target" type="number" min="0" placeholder="100">
-<button onclick="saveBankroll()">Save settings</button>
-<p id="risk" class="muted"></p>
-</div>
-
-<div class="card">
-<h2>Spin Tracker</h2>
-<label>Game name</label>
-<input id="game" placeholder="Enter game name">
+<section class="card">
+<h2>🎮 1. Your Slot Game</h2>
+<input id="gameUrl" type="url" placeholder="Paste your HTTPS slot game link">
 <div class="row">
-<div><label>Bet (฿)</label><input id="bet" type="number" min="0" placeholder="10"></div>
-<div><label>Payout (฿)</label><input id="payout" type="number" min="0" placeholder="0"></div>
+<button onclick="openGame()">▶ Play inside Alex AI</button>
+<button class="secondary" onclick="openExternal()">↗ External</button>
 </div>
-<button onclick="addSpin()">Record spin</button>
-</div>
+<p id="gameStatus">Paste a game link to begin.</p>
+<iframe id="gameFrame" class="hidden"
+title="Slot game browser"
+allow="fullscreen; autoplay; gamepad"
+referrerpolicy="strict-origin-when-cross-origin"></iframe>
+<button class="secondary" onclick="closeGame()">Close game</button>
+<p class="muted">Some providers block embedded games. Use External if the game does not load. Never enter payment details into an unfamiliar website.</p>
+</section>
 
-<div class="card">
-<h2>Alex Statistical Analysis</h2>
-<p id="analysis" class="muted">Record spins to begin analysis.</p>
-<p class="muted">Observed RTP is based only on your recorded results. It cannot predict the next spin or guarantee a win.</p>
+<section class="card">
+<h2>📊 2. Live Dashboard</h2>
+<div class="grid">
+<div class="stat"><small>Recorded spins</small><strong id="totalSpins">0</strong></div>
+<div class="stat"><small>Observed RTP</small><strong id="rtp">—</strong></div>
+<div class="stat"><small>Total bets</small><strong id="totalBets">฿0.00</strong></div>
+<div class="stat"><small>Net result</small><strong id="net">฿0.00</strong></div>
 </div>
+</section>
 
-<div class="card">
-<h2>Session Timer</h2>
-<strong id="timer">00:00:00</strong>
+<section class="card">
+<h2>💰 3. Bankroll Manager</h2>
+<label>Starting bankroll (฿)</label>
+<input id="startMoney" type="number" min="0" placeholder="500">
+<label>Current bankroll (฿)</label>
+<input id="currentMoney" type="number" min="0" placeholder="500">
+<div class="row">
+<div>
+<label>Stop-loss (฿)</label>
+<input id="stopLoss" type="number" min="0" placeholder="100">
+</div>
+<div>
+<label>Profit target (฿)</label>
+<input id="profitTarget" type="number" min="0" placeholder="100">
+</div>
+</div>
+<button onclick="saveBankroll()">Save bankroll</button>
+<p id="riskStatus" class="muted">Set your bankroll limits.</p>
+</section>
+
+<section class="card">
+<h2>🎯 4. Record Spin Results</h2>
+<label>Game name</label>
+<input id="gameName" placeholder="Game name">
+<div class="row">
+<div>
+<label>Bet (฿)</label>
+<input id="bet" type="number" min="0.01" step="0.01" placeholder="10">
+</div>
+<div>
+<label>Payout (฿)</label>
+<input id="payout" type="number" min="0" step="0.01" placeholder="0">
+</div>
+</div>
+<button onclick="recordSpin()">+ Record result</button>
+<p class="muted">Enter the actual payout, including any returned stake. Recording results does not control the game.</p>
+</section>
+
+<section class="card">
+<h2>🧠 5. Alex Analysis</h2>
+<p id="analysis" class="muted">Record your first spin to start the analysis.</p>
+</section>
+
+<section class="card">
+<h2>⏱️ 6. Session Timer</h2>
+<strong id="timer" style="font-size:28px">00:00:00</strong>
 <div class="row">
 <button onclick="startTimer()">Start</button>
-<button onclick="stopTimer()">Pause</button>
+<button class="secondary" onclick="pauseTimer()">Pause</button>
 <button class="danger" onclick="resetTimer()">Reset</button>
 </div>
-</div>
+</section>
 
-<div class="card">
-<h2>Game Comparison</h2>
-<input id="gameName" placeholder="Game name">
-<input id="gameRtp" type="number" min="0" max="100" step="0.01" placeholder="Published RTP %">
-<select id="volatility">
-<option>Low</option>
-<option>Medium</option>
-<option>High</option>
-</select>
-<button onclick="addComparison()">Add game</button>
-<div id="comparisons"></div>
-</div>
+<section class="card">
+<h2>📜 7. Recent Spin History</h2>
+<div id="history" class="muted">No recorded spins yet.</div>
+</section>
 
-<div class="card">
-<h2>Data Management</h2>
-<button onclick="exportData()">Export spin history CSV</button>
-<button onclick="backup()">Download JSON backup</button>
-<button class="danger" onclick="clearData()">Delete all data</button>
-<p class="muted">Data is saved in this browser on your device.</p>
-</div>
+<section class="card">
+<h2>📁 8. Data Backup</h2>
+<button onclick="exportCSV()">Download CSV history</button>
+<button class="secondary" onclick="exportBackup()">Download JSON backup</button>
+<button class="danger" onclick="deleteHistory()">Delete all records</button>
+<p class="muted">Records are saved locally in this browser. Download a backup before clearing browser data.</p>
+</section>
 
-<p class="muted">Alex AI Slot Intelligence — Independent statistical analysis. No RNG manipulation or guaranteed-win predictions.</p>
+<footer>
+Alex AI Slot Intelligence V2<br>
+Independent statistics and bankroll tracking platform.<br>
+No RNG manipulation. No guaranteed-win predictions.
+</footer>
 </main>
 
 <script>
-let spins=JSON.parse(localStorage.getItem("alexSpins")||"[]");
-let settings=JSON.parse(localStorage.getItem("alexSettings")||"{}");
-let comparisons=JSON.parse(localStorage.getItem("alexGames")||"[]");
-let seconds=0,clock=null;
+const $=id=>document.getElementById(id);
+const read=(key,def)=>{
+try{return JSON.parse(localStorage.getItem(key))??def}
+catch(e){return def}
+};
+
+let spins=read("alex_v2_spins",[]);
+let bankroll=read("alex_v2_bankroll",{});
+let elapsed=0;
+let timerInterval=null;
+let activeUrl="";
+
+function money(n){
+return "฿"+Number(n||0).toFixed(2);
+}
+
+function validUrl(value){
+try{
+const u=new URL(value);
+return u.protocol==="https:"?u:null;
+}catch(e){return null}
+}
+
+function openGame(){
+const url=validUrl($("gameUrl").value.trim());
+if(!url){
+$("gameStatus").textContent="Please enter a valid HTTPS game link.";
+return;
+}
+activeUrl=url.href;
+$("gameFrame").src=activeUrl;
+$("gameFrame").classList.remove("hidden");
+$("gameStatus").textContent="Trying to open the game. If blocked, use External.";
+}
+
+function openExternal(){
+const url=validUrl($("gameUrl").value.trim());
+if(!url){
+alert("Enter a valid HTTPS link first.");
+return;
+}
+window.open(url.href,"_blank","noopener,noreferrer");
+}
+
+function closeGame(){
+$("gameFrame").src="about:blank";
+$("gameFrame").classList.add("hidden");
+$("gameStatus").textContent="Game closed.";
+activeUrl="";
+}
 
 function save(){
-localStorage.setItem("alexSpins",JSON.stringify(spins));
-localStorage.setItem("alexGames",JSON.stringify(comparisons));
+localStorage.setItem("alex_v2_spins",JSON.stringify(spins));
+localStorage.setItem("alex_v2_bankroll",JSON.stringify(bankroll));
 }
-function money(n){return "฿"+n.toFixed(2)}
 
 function saveBankroll(){
-settings={
-start:+document.getElementById("start").value,
-balance:+document.getElementById("balance").value,
-loss:+document.getElementById("loss").value,
-target:+document.getElementById("target").value
-};
-localStorage.setItem("alexSettings",JSON.stringify(settings));
+const start=+$("startMoney").value;
+const current=+$("currentMoney").value;
+const loss=+$("stopLoss").value||0;
+const target=+$("profitTarget").value||0;
+
+if(!Number.isFinite(start)||!Number.isFinite(current)||start<0||current<0||loss<0||target<0){
+alert("Enter valid non-negative amounts.");
+return;
+}
+
+bankroll={start,current,loss,target};
+save();
 render();
 }
 
-function addSpin(){
-let game=document.getElementById("game").value.trim();
-let bet=+document.getElementById("bet").value;
-let payout=+document.getElementById("payout").value;
-if(!game||bet<=0||payout<0||!Number.isFinite(bet+payout)){
-alert("Enter a game name, valid bet and payout.");
+function recordSpin(){
+const name=$("gameName").value.trim();
+const bet=+$("bet").value;
+const payout=+$("payout").value;
+
+if(!name||!Number.isFinite(bet)||!Number.isFinite(payout)||bet<=0||payout<0){
+alert("Enter a game name, a valid bet and payout.");
 return;
 }
-spins.push({date:new Date().toISOString(),game,bet,payout});
+
+spins.unshift({
+date:new Date().toISOString(),
+name,
+bet,
+payout
+});
+
+if(bankroll.current!==undefined){
+bankroll.current=Math.max(0,bankroll.current-bet+payout);
+$("currentMoney").value=bankroll.current;
+}
+
 save();
-document.getElementById("payout").value="";
+$("payout").value="";
 render();
 }
 
 function render(){
-let totalBet=spins.reduce((s,x)=>s+x.bet,0);
-let totalPay=spins.reduce((s,x)=>s+x.payout,0);
-let net=totalPay-totalBet;
-let rtp=totalBet?totalPay/totalBet*100:0;
-document.getElementById("count").textContent=spins.length;
-document.getElementById("bets").textContent=money(totalBet);
-document.getElementById("net").textContent=money(net);
-document.getElementById("rtp").textContent=rtp.toFixed(2)+"%";
+const bets=spins.reduce((s,x)=>s+x.bet,0);
+const payouts=spins.reduce((s,x)=>s+x.payout,0);
+const net=payouts-bets;
+const rtp=bets>0?payouts/bets*100:null;
+const wins=spins.filter(x=>x.payout>x.bet).length;
 
-let wins=spins.filter(x=>x.payout>x.bet).length;
-document.getElementById("analysis").textContent=
+$("totalSpins").textContent=spins.length;
+$("rtp").textContent=rtp===null?"—":rtp.toFixed(2)+"%";
+$("totalBets").textContent=money(bets);
+$("net").textContent=money(net);
+$("net").className=net>=0?"green":"red";
+
+if(spins.length===0){
+$("analysis").textContent="Record your first spin to start the analysis.";
+}else{
+$("analysis").textContent=
 "Recorded spins: "+spins.length+
 ". Winning spins: "+wins+
-". Total payouts: "+money(totalPay)+
+". Total payouts: "+money(payouts)+
 ". Observed RTP: "+rtp.toFixed(2)+
 "%. Net result: "+money(net)+
-". Historical results do not predict future outcomes.";
-
-let risk="No bankroll settings saved.";
-if(settings.start!==undefined){
-let change=settings.balance-settings.start;
-risk="Bankroll change: "+money(change)+". ";
-if(settings.loss>0&&-change>=settings.loss)risk+="Stop-loss limit reached. Stop the session.";
-else if(settings.target>0&&change>=settings.target)risk+="Profit target reached. Consider ending the session.";
-else risk+="Keep within your planned limits.";
+". These are historical statistics, not predictions.";
 }
-document.getElementById("risk").textContent=risk;
 
-document.getElementById("comparisons").innerHTML=
-comparisons.map(x=>"<p>"+escapeHTML(x.name)+" — "+x.rtp+
-"% RTP — "+x.volatility+" volatility</p>").join("");
+if(bankroll.current!==undefined){
+const change=bankroll.current-bankroll.start;
+let msg="Bankroll change: "+money(change)+". ";
+if(bankroll.loss>0&&change<=-bankroll.loss){
+msg+="Stop-loss limit reached. Stop the session.";
+}else if(bankroll.target>0&&change>=bankroll.target){
+msg+="Profit target reached. Consider ending the session.";
+}else{
+msg+="Stay within your planned limits.";
+}
+$("riskStatus").textContent=msg;
+}
+
+$("history").innerHTML=spins.length?
+spins.slice(0,30).map(x=>
+'<div class="historyItem"><b>'+escapeHTML(x.name)+'</b><br>'+
+new Date(x.date).toLocaleString()+
+'<br>Bet: '+money(x.bet)+' | Payout: '+money(x.payout)+
+' | Net: <span class="'+(x.payout-x.bet>=0?"green":"red")+'">'+
+money(x.payout-x.bet)+'</span></div>'
+).join("")
+:"No recorded spins yet.";
 }
 
 function escapeHTML(s){
-return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-}
-
-function addComparison(){
-let name=document.getElementById("gameName").value.trim();
-let rtp=+document.getElementById("gameRtp").value;
-let volatility=document.getElementById("volatility").value;
-if(!name||rtp<=0||rtp>100){alert("Enter a game name and valid RTP.");return;}
-comparisons.push({name,rtp,volatility});
-save();
-render();
-document.getElementById("gameName").value="";
-document.getElementById("gameRtp").value="";
+return String(s).replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[c]));
 }
 
 function startTimer(){
-if(clock)return;
-clock=setInterval(()=>{
-seconds++;
-let h=String(Math.floor(seconds/3600)).padStart(2,"0");
-let m=String(Math.floor(seconds%3600/60)).padStart(2,"0");
-let s=String(seconds%60).padStart(2,"0");
-document.getElementById("timer").textContent=h+":"+m+":"+s;
+if(timerInterval)return;
+timerInterval=setInterval(()=>{
+elapsed++;
+const h=String(Math.floor(elapsed/3600)).padStart(2,"0");
+const m=String(Math.floor(elapsed%3600/60)).padStart(2,"0");
+const s=String(elapsed%60).padStart(2,"0");
+$("timer").textContent=h+":"+m+":"+s;
 },1000);
 }
-function stopTimer(){clearInterval(clock);clock=null;}
-function resetTimer(){stopTimer();seconds=0;document.getElementById("timer").textContent="00:00:00";}
 
-function download(filename,content,type){
-let blob=new Blob([content],{type});
-let url=URL.createObjectURL(blob);
-let a=document.createElement("a");
-a.href=url;a.download=filename;a.click();
-URL.revokeObjectURL(url);
+function pauseTimer(){
+clearInterval(timerInterval);
+timerInterval=null;
 }
-function exportData(){
-let rows=[["Date","Game","Bet","Payout"],
-...spins.map(x=>[x.date,x.game,x.bet,x.payout])];
-let csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");
-download("alex-slot-history.csv",csv,"text/csv");
+
+function resetTimer(){
+pauseTimer();
+elapsed=0;
+$("timer").textContent="00:00:00";
 }
-function backup(){
-download("alex-slot-backup.json",JSON.stringify({spins,settings,comparisons},null,2),"application/json");
+
+function download(name,data,type){
+const blob=new Blob([data],{type});
+const url=URL.createObjectURL(blob);
+const a=document.createElement("a");
+a.href=url;
+a.download=name;
+document.body.appendChild(a);
+a.click();
+a.remove();
+setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-function clearData(){
-if(!confirm("Delete all recorded spins, settings and comparisons?"))return;
-spins=[];comparisons=[];settings={};
-localStorage.removeItem("alexSpins");
-localStorage.removeItem("alexSettings");
-localStorage.removeItem("alexGames");
+
+function exportCSV(){
+const rows=[
+["Date","Game","Bet","Payout","Net"],
+...spins.map(x=>[x.date,x.name,x.bet,x.payout,x.payout-x.bet])
+];
+const csv=rows.map(row=>row.map(v=>
+'"'+String(v).replace(/"/g,'""')+'"'
+).join(",")).join("\n");
+download("alex-slot-history.csv",csv,"text/csv;charset=utf-8");
+}
+
+function exportBackup(){
+download("alex-slot-backup.json",JSON.stringify({
+spins,bankroll
+},null,2),"application/json");
+}
+
+function deleteHistory(){
+if(!confirm("Delete all saved spin records and bankroll settings?"))return;
+spins=[];
+bankroll={};
+save();
+["startMoney","currentMoney","stopLoss","profitTarget"].forEach(id=>$(id).value="");
 render();
 }
-if(settings.start!==undefined){
-document.getElementById("start").value=settings.start;
-document.getElementById("balance").value=settings.balance;
-document.getElementById("loss").value=settings.loss;
-document.getElementById("target").value=settings.target;
+
+if(bankroll.start!==undefined){
+$("startMoney").value=bankroll.start;
+$("currentMoney").value=bankroll.current;
+$("stopLoss").value=bankroll.loss;
+$("profitTarget").value=bankroll.target;
 }
 render();
 </script>
